@@ -55,10 +55,37 @@ function App() {
     const next = [...products, { id: Date.now(), name: newName.trim(), sku: 'NEW-' + (products.length + 1), category: 'General', price: Math.max(0, Number(newPrice)), stock: 0 }]
     saveProducts(next); setNewName(''); setNewPrice('0'); setShowAdd(false); notify('Producto añadido correctamente')
   }
+  const addToCart = (product: Product) => {
+    const quantityInCart = cart.filter(id => id === product.id).length
+    if (quantityInCart >= product.stock) {
+      notify('No hay más unidades disponibles de este producto')
+      return
+    }
+    setCart(current => [...current, product.id])
+  }
   const finishSale = () => {
     if (!cart.length) return
+    const quantities = cart.reduce<Record<number, number>>((acc, id) => {
+      acc[id] = (acc[id] || 0) + 1
+      return acc
+    }, {})
+    const insufficient = Object.entries(quantities).find(([id, quantity]) => {
+      const product = products.find(p => p.id === Number(id))
+      return !product || product.stock < quantity
+    })
+    if (insufficient) {
+      notify('Stock insuficiente. Revisa el ticket antes de cobrar.')
+      return
+    }
+    const updatedProducts = products.map(product => ({
+      ...product,
+      stock: product.stock - (quantities[product.id] || 0),
+    }))
     const next = [{ id: (sales[0]?.id || 1048) + 1, total: cartTotal, time: new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }), method: 'Efectivo' }, ...sales]
-    saveSales(next); setCart([]); notify('Venta registrada en este dispositivo')
+    saveProducts(updatedProducts)
+    saveSales(next)
+    setCart([])
+    notify('Venta registrada y existencias actualizadas')
   }
 
   const nav = [
@@ -97,7 +124,7 @@ function App() {
           <section className="panel recent-panel"><div className="panel-head"><div><h2>Últimas ventas</h2><p>Registro de actividad reciente</p></div><button className="text-button" onClick={() => setSection('Punto de venta')}>Ver todas <ArrowUpRight size={14}/></button></div><SalesTable sales={sales.slice(0,4)}/></section>
         </>}
         {section === 'Productos' && <section className="panel table-panel"><div className="panel-head"><div><h2>Catálogo de productos</h2><p>{products.length} referencias en tu catálogo local</p></div><button className="button primary" onClick={() => setShowAdd(true)}><Plus size={16}/> Añadir producto</button></div><div className="table-tools"><div className="searchbox"><Search size={16}/><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Buscar por nombre, SKU o categoría..."/></div><span className="muted small">Datos guardados en este dispositivo</span></div><div className="table-scroll"><table><thead><tr><th>PRODUCTO</th><th>SKU</th><th>CATEGORÍA</th><th>PRECIO</th><th>STOCK</th><th/></tr></thead><tbody>{filtered.map(p => <tr key={p.id}><td><div className="product-cell"><div className="product-thumb"><Package size={17}/></div><strong>{p.name}</strong></div></td><td className="muted">{p.sku}</td><td><span className="category-tag">{p.category}</span></td><td className="price">{money(p.price)}</td><td><span className={p.stock < 10 ? 'stock low' : 'stock'}>{p.stock} uds.</span></td><td><button className="icon-btn" onClick={() => saveProducts(products.filter(x => x.id !== p.id))}><X size={15}/></button></td></tr>)}</tbody></table>{!filtered.length && <div className="empty">No se encontraron productos.</div>}</div></section>}
-        {section === 'Punto de venta' && <div className="pos-layout"><section className="panel catalog-panel"><div className="panel-head"><div><h2>Selecciona productos</h2><p>Se añadirán al ticket actual</p></div><span className="live-tag"><i/> CAJA ABIERTA</span></div><div className="pos-products">{products.map(p => <button className="pos-product" key={p.id} onClick={() => setCart([...cart, p.id])}><div className="pos-product-icon"><Package size={22}/></div><strong>{p.name}</strong><span>{money(p.price)}</span><small>{p.stock} disponibles</small></button>)}</div></section><section className="panel cart-panel"><div className="panel-head"><div><h2>Ticket actual</h2><p>{cart.length} artículos</p></div><button className="icon-btn" onClick={() => setCart([])}><X size={17}/></button></div><div className="cart-lines">{cart.map((id,i) => { const p = products.find(x => x.id === id); return p ? <div className="cart-line" key={i}><div><strong>{p.name}</strong><small>{money(p.price)}</small></div><button className="icon-btn" onClick={() => setCart(cart.filter((_,index) => index !== i))}><X size={14}/></button></div> : null })}{!cart.length && <div className="empty-cart"><ShoppingCart size={28}/><strong>Tu ticket está vacío</strong><span>Selecciona productos para comenzar.</span></div>}</div><div className="cart-total"><span>Total</span><strong>{money(cartTotal)}</strong></div><button className="button primary checkout" disabled={!cart.length} onClick={finishSale}><CreditCard size={17}/> Registrar pago en efectivo</button><p className="demo-note">Prototipo: no procesa pagos bancarios ni emite facturas fiscales.</p></section></div>}
+        {section === 'Punto de venta' && <div className="pos-layout"><section className="panel catalog-panel"><div className="panel-head"><div><h2>Selecciona productos</h2><p>Se añadirán al ticket actual</p></div><span className="live-tag"><i/> CAJA ABIERTA</span></div><div className="pos-products">{products.map(p => <button className="pos-product" key={p.id} disabled={cart.filter(id => id === p.id).length >= p.stock || p.stock <= 0} onClick={() => addToCart(p)}><div className="pos-product-icon"><Package size={22}/></div><strong>{p.name}</strong><span>{money(p.price)}</span><small>{p.stock} disponibles</small></button>)}</div></section><section className="panel cart-panel"><div className="panel-head"><div><h2>Ticket actual</h2><p>{cart.length} artículos</p></div><button className="icon-btn" onClick={() => setCart([])}><X size={17}/></button></div><div className="cart-lines">{cart.map((id,i) => { const p = products.find(x => x.id === id); return p ? <div className="cart-line" key={i}><div><strong>{p.name}</strong><small>{money(p.price)}</small></div><button className="icon-btn" onClick={() => setCart(cart.filter((_,index) => index !== i))}><X size={14}/></button></div> : null })}{!cart.length && <div className="empty-cart"><ShoppingCart size={28}/><strong>Tu ticket está vacío</strong><span>Selecciona productos para comenzar.</span></div>}</div><div className="cart-total"><span>Total</span><strong>{money(cartTotal)}</strong></div><button className="button primary checkout" disabled={!cart.length} onClick={finishSale}><CreditCard size={17}/> Registrar pago en efectivo</button><p className="demo-note">Prototipo: no procesa pagos bancarios ni emite facturas fiscales.</p></section></div>}
         {section === 'Inventario' && <section className="panel table-panel"><div className="panel-head"><div><h2>Control de inventario</h2><p>Existencias actuales por referencia</p></div></div><div className="inventory-list">{products.map(p => <div className="inventory-row" key={p.id}><div className="product-thumb"><Package size={17}/></div><div className="inventory-name"><strong>{p.name}</strong><small>{p.sku}</small></div><div className="inventory-bar"><i style={{width: Math.min(100, p.stock) + '%'}}/></div><strong>{p.stock} uds.</strong><span className={p.stock < 10 ? 'stock low' : 'stock'}>{p.stock < 10 ? 'Stock bajo' : 'Disponible'}</span></div>)}</div></section>}
         {['Clientes','Facturación','Informes','Configuración'].includes(section) && <section className="panel coming-panel"><div className="coming-icon"><Zap size={24}/></div><h2>{section} está en construcción</h2><p>Este módulo forma parte de la arquitectura de Universal Business Suite. Lo incorporaremos por etapas, manteniendo la misma experiencia visual y los datos conectados.</p><button className="button secondary" onClick={() => setSection('Resumen')}>Volver al resumen</button></section>}
         <footer className="footer"><span>© 2026 Universal Business Suite</span><span><i className="footer-status"/> Prototipo local · v0.1.0</span><span>Hecho para simplificar negocios.</span></footer>
