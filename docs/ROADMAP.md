@@ -6,7 +6,7 @@
 - [x] Local product catalog
 - [x] Local sales cart and sale records
 - [x] Architecture and data model notes
-- [ ] Automated build and smoke test
+- [x] GitHub Actions build and Pages deployment
 
 ## Milestone 1 — Reliable local operations
 - [ ] IndexedDB persistence and migrations
@@ -16,23 +16,27 @@
 - [ ] Export/backup and restore
 
 ## Milestone 2 — Multi-user cloud
-- [ ] Supabase/PostgreSQL schema
-- [ ] Authentication and organization membership
+- [x] Initial PostgreSQL schema and tenant RLS policies drafted
+- [ ] Apply schema to a Supabase project
+- [ ] Authentication and secure organization bootstrap
 - [ ] Row-level security tests
 - [ ] Sync outbox and conflict handling
 - [ ] Device management and audit trail
 
-## Milestone 3 — Commercial POS
+## Milestone 3 — Public business and customer channels
+- [ ] Public business profile with unique slug
+- [ ] Public read-only catalog
+- [ ] QR code for catalog and order entry
+- [ ] Customer web/QR orders with pickup/table/delivery modes
+- [ ] Staff preparation queue and order status updates
+- [ ] Reservation requests, availability and staff calendar
+- [ ] Confirmation/cancellation notifications
+
+## Milestone 4 — Commercial POS and integrations
 - [ ] Receipt printer adapters
 - [ ] Barcode scanner support
 - [ ] Cash drawer integration
-- [ ] Payment provider integration
+- [ ] Payment provider integration and verified webhooks
 - [ ] Fiscal invoicing compliance validation for target markets
-
-## Milestone 4 — Universal modules
-- [ ] CRM and customer history
-- [ ] Purchasing and suppliers
-- [ ] Appointments and reservations
-- [ ] Multi-branch operations
-- [ ] Advanced reports and exports
+- [ ] CRM, suppliers, multi-branch operations and advanced reports
 - [ ] Subscription and license management
