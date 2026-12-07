@@ -1,4 +1,4 @@
-const CACHE = 'ubs-shell-v2'
+const CACHE = 'ubs-shell-v3'
 const BASE = self.registration.scope
 const CORE = [BASE, new URL('manifest.webmanifest', BASE).href]
 
